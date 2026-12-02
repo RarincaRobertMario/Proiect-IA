@@ -1,9 +1,12 @@
-from typing import Sequence
+"""
+    A PPG processor. Takes a sequence (~list) of PPG values (float), and returns a dataclass of features.
+        - RRM
+"""
 
+from typing import Sequence
 import numpy as np
 import neurokit2 as nk
 import antropy as ant
-
 from scipy import stats
 
 from analysis_dataclasses.ppg_features import PPGFeatures
@@ -14,22 +17,23 @@ from common.logging_util import log_with_context, LogLevel
 
 class PPGProcessor:
     """
-        PPG feature extraction for Shimmer3.
+        PPG feature extraction.
 
-        PPG measurements are initially in mV.
-        Pulse intervals are in milliseconds.
-        Heart rate is in BPM.
+        Sampling / processing rate in Hz.
+        Window duration in seconds.
+        Heart rate in BPM.
+        If normalize_amplitude = True, then PPG values are adimensional.
 
         Attributes:
-            __sampling_rate (float): Raw signal sampling rate in Hz.
-            __processing_rate (float): Resampling/processing rate in Hz.
-            __window_duration_sec (float): Analysis window duration in seconds.
-            __min_samples (int): Minimum required samples for processing.
-            __min_hr (float): Minimum physiological heart rate limit in BPM.
-            __max_hr (float): Maximum physiological heart rate limit in BPM.
-            __normalize_amplitude (bool): Whether to normalize the cleaned signal to unit variance.
-            __entropy_tolerance_ratio (float): Sample-entropy tolerance as a fraction of signal std.
-            __max_samples (int): Maximum number of samples in the window.
+            __sampling_rate             (float) : Raw signal sampling rate in Hz.
+            __processing_rate           (float) : Resampling/processing rate in Hz.
+            __window_duration_sec       (float) : Analysis window duration in seconds.
+            __min_samples               (int)   : Minimum required samples for processing.
+            __min_hr                    (float) : Minimum physiological heart rate limit in BPM.
+            __max_hr                    (float) : Maximum physiological heart rate limit in BPM.
+            __normalize_amplitude       (bool)  : Whether to normalize the cleaned signal to unit variance.
+            __entropy_tolerance_ratio   (float) : Sample-entropy tolerance as a fraction of signal std.
+            __max_samples               (int)   : Maximum number of samples in the window.
     """
 
     def __init__(
@@ -44,18 +48,18 @@ class PPGProcessor:
         entropy_tolerance_ratio:    float = DEFAULT_ENTROPY_TOLERANCE_RATIO,
     ) -> None:
         """
-            Initializes the PPG processor with configurable signal processing parameters.
+            Initializes the PPG processor with signal processing parameters.
 
             Args:
-                sampling_rate (float): Raw signal sampling rate in Hz. Defaults to 64.
-                window_duration_sec (float): Analysis window duration in seconds. Defaults to 30.0.
-                processing_rate (int): Resampling rate for filtering and peak detection. Defaults to 64.
-                min_samples (int): Minimum number of valid samples required. Defaults to 100.
-                min_hr (float): Minimum physiological heart rate limit. Defaults to 40.0.
-                max_hr (float): Maximum physiological heart rate limit. Defaults to 200.0.
-                normalize_amplitude (bool): If True, divides the cleaned pulse signal by its standard deviation
+                sampling_rate           (float) : Raw signal sampling rate in Hz. Defaults to 64.
+                window_duration_sec     (float) : Analysis window duration in seconds. Defaults to 30.0.
+                processing_rate         (int)   : Resampling rate for filtering and peak detection. Defaults to 64.
+                min_samples             (int)   : Minimum number of valid samples required. Defaults to 100.
+                min_hr                  (float) : Minimum physiological heart rate limit. Defaults to 40.0.
+                max_hr                  (float) : Maximum physiological heart rate limit. Defaults to 200.0.
+                normalize_amplitude     (bool)  : If True, divides the cleaned pulse signal by its standard deviation
                     to make amplitude/area features unit-free. Defaults to True.
-                entropy_tolerance_ratio (float): Sample-entropy tolerance as a fraction of signal std. Defaults to 0.2.
+                entropy_tolerance_ratio (float) : Sample-entropy tolerance as a fraction of signal std. Defaults to 0.2.
         """
 
         self.__sampling_rate:           float   = sampling_rate
@@ -70,15 +74,16 @@ class PPGProcessor:
 
     def process(self, packets: Sequence[float]) -> PPGFeatures:
         """
-            Processes a sequence of Shimmer packets to extract heart rate, PRV,
+            Processes a sequence of values to extract heart rate, PRV,
             pulse morphology, and entropy features.
 
             Args:
-                packets (Sequence[float]): Sequence of ShimmerPacket objects containing PPG values.
+                packets (Sequence[float]): Sequence of floats containing PPG values.
 
             Returns:
                 PPGFeatures: Extracted feature container with statistical, morphological, and temporal metrics.
         """
+
         result = PPGFeatures()
 
         if len(packets) < self.__min_samples:

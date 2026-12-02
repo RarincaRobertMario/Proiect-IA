@@ -1,12 +1,19 @@
+"""
+    Dataclass for PPG (Photoplethysmogram) / BVP (Blood Volume Pulse).
+        - RRM
+"""
+
 from dataclasses import dataclass
 
 
 @dataclass
 class PPGFeatures:
-    """Container for features extracted from Photoplethysmogram (PPG) signals,
-    including heart rate statistics, pulse rate variability (PRV), pulse morphology,
-    signal complexity, and interval tracking metrics.
     """
+        Container for features extracted from Photoplethysmogram (PPG) signals,
+        including heart rate statistics, pulse rate variability (PRV), pulse morphology,
+        signal complexity, and interval tracking metrics.
+    """
+
     # Heart rate
     hr_mean:                    float = 0.0  # Mean heart rate
     hr_std:                     float = 0.0  # Standard deviation of the heart rate

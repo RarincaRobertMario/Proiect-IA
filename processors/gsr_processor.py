@@ -1,37 +1,41 @@
-from typing import Sequence
+"""
+    A GSR processor. Takes a sequence (~list) of GSR values (float), and returns a dataclass of features.
+        - RRM
+"""
 
+from typing import Sequence
 import numpy as np
 import neurokit2 as nk
 import antropy as ant
-
 from scipy import stats
 from scipy.signal import detrend
 
 from analysis_dataclasses.gsr_features import GSRFeatures
-from common.config import DEFAULT_GSR_SAMPLING_RATE, DEFAULT_WINDOW_DURATION, DEFAULT_MIN_BUFFER, DEFAULT_GSR_DECOMPOSITION, \
+from common.config import DEFAULT_EDA_SAMPLING_RATE, DEFAULT_WINDOW_DURATION, DEFAULT_MIN_BUFFER, DEFAULT_GSR_DECOMPOSITION, \
     DEFAULT_MIN_SCL_AMPLITUDE
 from common.logging_util import log_with_context, LogLevel
 
 
 class GSRProcessor:
     """
-        GSR feature extraction for Shimmer3.
+        GSR feature extraction.
 
         All conductance measurements are in µS.
+        Window duration in seconds.
         Decomposition method can be "cvxEDA" as well.
 
         Attributes:
-            __sampling_rate (float): Sampling frequency in Hz.
-            __window_duration_sec (float): Analysis window duration in seconds.
-            __min_samples (int): Minimum required samples for processing.
-            __decomposition_method (str): EDA decomposition method.
-            __scr_amplitude_min (float): Minimum amplitude threshold for SCR detection.
-            __max_samples (int): Maximum number of samples in the window.
+            __sampling_rate         (float) : Sampling frequency in Hz.
+            __window_duration_sec   (float) : Analysis window duration in seconds.
+            __min_samples           (int)   : Minimum required samples for processing.
+            __decomposition_method  (str)   : EDA decomposition method.
+            __scr_amplitude_min     (float) : Minimum amplitude threshold for SCR detection.
+            __max_samples           (int)   : Maximum number of samples in the window.
     """
 
     def __init__(
         self,
-        sampling_rate:          float   = DEFAULT_GSR_SAMPLING_RATE,
+        sampling_rate:          float   = DEFAULT_EDA_SAMPLING_RATE,
         window_duration_sec:    float   = DEFAULT_WINDOW_DURATION,
         min_samples:            int     = DEFAULT_MIN_BUFFER,
         decomposition_method:   str     = DEFAULT_GSR_DECOMPOSITION,
@@ -41,11 +45,11 @@ class GSRProcessor:
             Initializes the GSR processor with configurable signal processing parameters.
 
             Args:
-                sampling_rate (float): Sampling rate in Hz. Defaults to 4.
-                window_duration_sec (float): Sliding window duration in seconds. Defaults to 30.0.
-                min_samples (int): Minimum number of valid samples required. Defaults to 100.
-                decomposition_method (str): Method used for EDA tonic/phasic decomposition. Defaults to "highpass".
-                scr_amplitude_min (float): Minimum amplitude threshold for skin conductance responses. Defaults to 0.01.
+                sampling_rate           (float) : Sampling rate in Hz. Defaults to 4.
+                window_duration_sec     (float) : Sliding window duration in seconds. Defaults to 30.0.
+                min_samples             (int)   : Minimum number of valid samples required. Defaults to 100.
+                decomposition_method    (str)   : Method used for EDA tonic/phasic decomposition. Defaults to "highpass".
+                scr_amplitude_min       (float) : Minimum amplitude threshold for skin conductance responses. Defaults to 0.01.
         """
 
         self.__sampling_rate:           float   = sampling_rate
@@ -57,7 +61,7 @@ class GSRProcessor:
 
     def process(self, packets: Sequence[float]) -> GSRFeatures:
         """
-            Processes a sequence of Shimmer packets to extract statistical, tonic, phasic, and signal quality GSR features.
+            Processes a sequence of values to extract statistical, tonic, phasic, and signal quality GSR features.
 
             Args:
                 packets (Sequence[float]): Sequence of raw GSR values.

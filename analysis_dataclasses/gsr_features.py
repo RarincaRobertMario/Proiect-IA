@@ -1,3 +1,8 @@
+"""
+    Dataclass for GSR (Galvanic Skin Response) / EDA (ElectroDermal Activity).
+        - RRM
+"""
+
 from dataclasses import dataclass
 
 

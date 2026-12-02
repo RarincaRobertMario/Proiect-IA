@@ -1,10 +1,17 @@
+"""
+    A logger that automatically puts the time, level, message, class / file.
+        - RRM
+"""
+
 import logging
 import os
 import inspect
-
 from enum import Enum
 
 class LogLevel(Enum):
+    """
+        Enumeration of logging levels.
+    """
     DEBUG = -1
     INFO = 0
     WARNING = 1
@@ -21,7 +28,7 @@ def get_context_logger() -> logging.Logger:
         Returns a standard logger.
 
         Returns:
-            A logger associated with the APP_LOGER_NAME, creating it if necessary.
+            logging.Logger: A logger associated with the APP_LOGER_NAME, creating it if necessary.
     """
     return logging.getLogger(APP_LOGGER_NAME)
 
@@ -31,8 +38,8 @@ def log_with_context(message: str, level: LogLevel = LogLevel.ERROR) -> None:
         Logs a message prefixed automatically with the caller's filename, class, and function name.
 
         Args:
-            message (str): The log message.
-            level (LogLevel): The logging level.
+            message (str)       : The log message.
+            level   (LogLevel)  : The logging level.
     """
     # Go back in the stack to find the actual calling method (skipping this helper function).
     frame = inspect.currentframe().f_back

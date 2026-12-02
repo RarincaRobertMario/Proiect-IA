@@ -1,5 +1,9 @@
-import pickle
+"""
+    Checks the format of the WESAD .pkl files.
+        - RRM
+"""
 
+import pickle
 import numpy as np
 
 from common.config import WESAD_ROOT_PATH
