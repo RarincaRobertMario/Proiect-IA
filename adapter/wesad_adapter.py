@@ -13,6 +13,7 @@
     Only `label` and the gsr_* / ppg_* columns are model inputs/targets; the rest
     is metadata and must be dropped from the feature matrix before training.
 """
+
 from pathlib import Path
 from typing import Sequence
 
@@ -28,6 +29,17 @@ from processors.ppg_processor import PPGProcessor
 class WESADAdapter:
     """
         Converts WESAD subject data to .csv data.
+
+        Attributes:
+            __dataset_path      (Path):         Root path to the dataset containing the individual subject directories.
+            __window_seconds    (float):        Window duration in seconds.
+            __step_seconds      (float):        Window step duration in seconds.
+            __min_label_ratio   (float):        The ratio (between 0 and 1) of how many labels of a certain type need to be
+                                                in a window for it to be considered that label's type.
+            __verbose           (bool):         Flag if the adapter should print out per-subject dictionaries.
+            __gsr_proc          (GSRProcessor): Processor that converts GSR windows into features.
+            __ppg_proc          (PPGProcessor): Processor that converts PPG windows into features.
+
     """
 
     def __init__(
