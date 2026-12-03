@@ -24,7 +24,8 @@ import pandas as pd
 
 from common.config import WESAD_MOD_ROOT_PATH, WESAD_MLP_ROOT_PATH, DEFAULT_WINDOW_DURATION, \
     DEFAULT_WINDOW_STEP_DURATION, DEFAULT_MIN_LABEL_RATIO, DEFAULT_BASELINE_LABEL, DEFAULT_STRESS_LABEL, \
-    DEFAULT_EDA_SAMPLING_RATE, DEFAULT_BVP_SAMPLING_RATE, DEFAULT_LABEL_SAMPLING_RATE
+    DEFAULT_EDA_SAMPLING_RATE, DEFAULT_BVP_SAMPLING_RATE, DEFAULT_LABEL_SAMPLING_RATE, DEFAULT_METADATA_COLUMNS
+from common.logging_util import log_with_context, LogLevel
 from processors.gsr_processor import GSRProcessor
 from processors.ppg_processor import PPGProcessor
 
@@ -41,26 +42,32 @@ class WESADAdapter:
             __verbose           (bool):         Flag if the adapter should print out per-subject dictionaries.
             __gsr_proc          (GSRProcessor): Processor that converts GSR windows into features.
             __ppg_proc          (PPGProcessor): Processor that converts PPG windows into features.
+            __normalize         (bool):         If the subjects should be normalized before saving.
+            __baseline_phases   (tuple[str]):   Tuple of baseline phase names.
 
     """
 
     def __init__(
             self,
-            dataset_path:       Path    = WESAD_MOD_ROOT_PATH,
-            window_seconds:     int     = DEFAULT_WINDOW_DURATION,
-            step_seconds:       int     = DEFAULT_WINDOW_STEP_DURATION,
-            min_label_ratio:    float   = DEFAULT_MIN_LABEL_RATIO,
-            verbose:            bool    = False
+            dataset_path:       Path            = WESAD_MOD_ROOT_PATH,
+            window_seconds:     int             = DEFAULT_WINDOW_DURATION,
+            step_seconds:       int             = DEFAULT_WINDOW_STEP_DURATION,
+            min_label_ratio:    float           = DEFAULT_MIN_LABEL_RATIO,
+            verbose:            bool            = False,
+            normalize:          bool            = True,
+            baseline_phases:    tuple[str, ...] = ("Baseline",),
     ) -> None:
         """
             Args:
-                dataset_path    (Path)  : folder containing S2/labels.csv;wrist_eda.csv;wrist_bvp.csv, etc.
-                window_seconds  (int)   : Seconds of a window.
-                step_seconds    (int)   : The step to take in seconds. If < window_seconds, then windows will overlap.
-                min_label_ratio (float) : fraction of a window's label samples that must be baseline (or stress)
+                dataset_path    (Path)      : folder containing S2/labels.csv;wrist_eda.csv;wrist_bvp.csv, etc.
+                window_seconds  (int)       : Seconds of a window.
+                step_seconds    (int)       : The step to take in seconds. If < window_seconds, then windows will overlap.
+                min_label_ratio (float)     : fraction of a window's label samples that must be baseline (or stress)
                         for the window to be kept.
-                verbose         (bool)  : print per-window feature dumps for the first three candidate windows of each
+                verbose         (bool)      : print per-window feature dumps for the first three candidate windows of each
                         subject (debugging).
+                normalize       (bool)      : If the subjects should be normalized before saving.
+                baseline_phases (tuple[str]): Tuple of baseline phase names.
         """
 
         self.__dataset_path:    Path            = Path(dataset_path)
@@ -70,6 +77,8 @@ class WESADAdapter:
         self.__verbose:         bool            = verbose
         self.__gsr_proc:        GSRProcessor    = GSRProcessor(window_duration_sec=window_seconds)
         self.__ppg_proc:        PPGProcessor    = PPGProcessor(window_duration_sec=window_seconds)
+        self.__normalize:       bool            = normalize
+        self.__baseline_phases: tuple[str, ...] = baseline_phases
 
     @staticmethod
     def _read_signal_csv(path: Path, preferred_names: tuple[str, ...] = ()) -> np.ndarray:
@@ -123,6 +132,40 @@ class WESADAdapter:
         if not np.all(np.isfinite(values)):
             raise ValueError(f"Non-finite values found in {path}")
         return values.reshape(-1)
+
+    @staticmethod
+    def _baseline_normalise(df: pd.DataFrame, features: list[str], phases: tuple[str, ...] = ("Baseline",)) -> pd.DataFrame:
+        """
+            Z-score each subject's features using only their baseline windows.
+            Subjects without baseline windows receive NaN values.
+
+            Args:
+                df          (pd.Dataframe):     Dataframe of the features.
+                features    (list[str]):        List of features names to normalise.
+                phases      (tuple[str, ...]):  Name of the labels that count as 'baseline'.
+
+            Returns:
+                A dataframe of same size as 'df', with all 'features' normalized.
+        """
+
+        df = df.copy()
+
+        base = df[df["phase"].isin(phases)]
+        grouped = base.groupby("subject_id")[features]
+
+        mean = grouped.mean()
+        std = grouped.std()
+
+        # Avoid division by zero and undefined standard deviations.
+        std = std.where(std.notna() & (std > 0), 1.0)
+        missing = sorted(set(df["subject_id"]) - set(mean.index))
+
+        if missing:
+            log_with_context(f"Baseline normalization: no baseline windows for {len(missing)} subject(s): {missing[:5]}", level=LogLevel.WARNING)
+
+        keys = df["subject_id"].to_numpy()
+        df[features] = (df[features].to_numpy(dtype=float) - mean.reindex(keys).to_numpy()) / std.reindex(keys).to_numpy()
+        return df
 
     @classmethod
     def _load_subject(cls, path: Path) -> dict:
@@ -266,7 +309,7 @@ class WESADAdapter:
                 feats = self._extract_window(eda_w, bvp_w)
             except Exception as exc:
                 if self.__verbose:
-                    print(f"  [EXCEPTION] {subject} @ {start}s: {exc}")
+                    log_with_context(f"Exception: {subject} @ {start}s: {exc}", level=LogLevel.ERROR)
                 feats = None
 
             if feats is None:
@@ -297,16 +340,14 @@ class WESADAdapter:
         ) if self.__dataset_path.is_dir() else []
 
         if not subject_dirs:
-            raise FileNotFoundError(
-                f"No subject folders containing labels.csv found in {self.__dataset_path}"
-            )
+            raise FileNotFoundError(f"No subject folders containing labels.csv found in {self.__dataset_path}")
 
         all_rows, all_stats = [], []
         for subject_dir in subject_dirs:
             try:
                 rows, stats = self.process_subject(subject_dir)
             except Exception as exc:
-                print(f"  Failed: {subject_dir.name}: {exc}")
+                log_with_context(f"Exception: {subject_dir.name}: {exc}", level=LogLevel.ERROR)
                 continue
 
             all_rows.extend(rows)
@@ -320,7 +361,24 @@ class WESADAdapter:
 
         if not all_rows:
             raise RuntimeError("No valid windows were extracted.")
-        return pd.DataFrame(all_rows), pd.DataFrame(all_stats)
+
+        features_df = pd.DataFrame(all_rows)
+        stats_df = pd.DataFrame(all_stats)
+
+        if self.__normalize:
+            # Exclude metadata columns from normalization.
+            feature_columns = [
+                col for col in features_df.columns
+                if col not in DEFAULT_METADATA_COLUMNS
+            ]
+
+            features_df = self._baseline_normalise(
+                df=features_df,
+                features=feature_columns,
+                phases=self.__baseline_phases,
+            )
+
+        return features_df, stats_df
 
 
 if __name__ == "__main__":

@@ -28,3 +28,4 @@ DEFAULT_WINDOW_STEP_DURATION:       float   = 15.0          # Step sizes for win
 DEFAULT_MIN_LABEL_RATIO:            float   = 0.9           # Label duration for a phase to be considered that label.
 DEFAULT_BASELINE_LABEL:             int     = 1             # Label value for baseline.
 DEFAULT_STRESS_LABEL:               int     = 2             # Label value for stress.
+DEFAULT_METADATA_COLUMNS:           set[str]= {"subject_id", "phase", "label", "window_start", "window_end", } # Set of metadata columns.
