@@ -21,7 +21,7 @@ from sklearn.metrics import (
 from common.config import WESAD_MLP_ROOT_PATH
 
 DATA_PATH = WESAD_MLP_ROOT_PATH / "wesad_features.csv"
-RESULTS_DIR = Path("..") / ".." / "results" / "backpropagation"
+RESULTS_DIR = Path("..") / "results" / "backpropagation"
 
 MODEL_PATH = RESULTS_DIR / "mlp_model.joblib"
 PREDICTIONS_PATH = RESULTS_DIR / "mlp_predictions.csv"
