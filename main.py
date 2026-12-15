@@ -295,7 +295,7 @@ def main():
     plt.plot(history["mean_train_bce"], label="BCE mediu populatie train")
     plt.xlabel("Generatie")
     plt.ylabel("Binary Cross-Entropy")
-    plt.title("Evolutia functiei fitness - MLP + EA")
+    plt.title("Evolutia functiei fitness - MLP Algoritm Evolutiv")
     plt.legend()
     plt.grid(True)
     plt.tight_layout()
@@ -310,7 +310,7 @@ def main():
     )
     plt.xlabel("Generatie")
     plt.ylabel("Accuracy")
-    plt.title("Evolutia acuratetii pe setul de validare - MLP + EA")
+    plt.title("Evolutia acuratetii pe setul de validare - MLP Algoritm Evolutiv")
     plt.legend()
     plt.grid(True)
     plt.tight_layout()
@@ -337,7 +337,7 @@ def main():
         values_format="d",
         colorbar=False,
     )
-    ax.set_title("Matrice de confuzie - MLP + EA")
+    ax.set_title("Matrice de confuzie - MLP Algoritm Evolutiv")
     plt.tight_layout()
     plt.savefig(RESULTS_DIR / "evalg_confusion_matrix.png", dpi=300)
     plt.close()

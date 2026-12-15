@@ -369,7 +369,7 @@ def plot_confusion_matrix(matrix):
         colorbar=False
     )
 
-    ax.set_title("Matrice de confuzie - MLP")
+    ax.set_title("Matrice de confuzie - MLP Retropropagare")
 
     ax.set_xlabel("Valoare prezisa")
     ax.set_ylabel("Valoare reala")
@@ -405,7 +405,7 @@ def plot_loss(model):
         label="Training Loss"
     )
 
-    plt.title("Evolutia erorii in timpul antrenarii")
+    plt.title("Evolutia erorii in timpul antrenarii - MLP Retropropagare")
 
     plt.xlabel("Epoca")
     plt.ylabel("Loss")
@@ -444,7 +444,7 @@ def plot_validation_accuracy(model):
         label="Validation Accuracy"
     )
 
-    plt.title("Evolutia acuratetii pe setul de validare")
+    plt.title("Evolutia acuratetii pe setul de validare - MLP Retropropagare")
 
     plt.xlabel("Epoca")
     plt.ylabel("Accuracy")
