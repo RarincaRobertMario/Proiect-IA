@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 import joblib
@@ -222,6 +223,9 @@ def main():
     print("Participanti test:", groups.iloc[test_idx].nunique())
 
     print("\n========== EVOLUTIE ==========")
+
+    start = time.time()
+
     best_theta, history = evolve(
         X_train, y_train, X_val, y_val, sizes, rng
     )
@@ -231,10 +235,14 @@ def main():
     val_prob = forward(best_theta, X_val, sizes)
     test_prob = forward(best_theta, X_test, sizes)
 
+    end = time.time()
+    total_time = end - start
+
     train_loss = binary_cross_entropy(y_train, train_prob)
     val_loss = binary_cross_entropy(y_val, val_prob)
     predictions, metrics = calculate_metrics(y_test, test_prob)
 
+    print(f"Timp total: {total_time} (s)\n")
     print("Train BCE:", round(train_loss, 6))
     print("Validation BCE:", round(val_loss, 6))
     print("\nMetrici generale pe test:")
@@ -303,7 +311,6 @@ def main():
     plt.xlabel("Generatie")
     plt.ylabel("Accuracy")
     plt.title("Evolutia acuratetii pe setul de validare - MLP + EA")
-    plt.ylim(0.0, 1.0)
     plt.legend()
     plt.grid(True)
     plt.tight_layout()

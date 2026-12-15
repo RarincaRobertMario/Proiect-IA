@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -511,6 +512,8 @@ def main():
     # 3. Construire retea
     model = create_mlp()
 
+    start = time.time()
+
     # 4. Antrenare
     model = train_model(
         model,
@@ -527,6 +530,9 @@ def main():
         feature_columns
     )
 
+    end = time.time()
+    total_time = end - start
+
     # 6. Generare grafice
     plot_confusion_matrix(matrix)
 
@@ -542,6 +548,7 @@ def main():
 
     print("\n====================================")
     print("MLP finalizat!")
+    print(f"Timp total: {total_time} (s)")
     print("====================================")
 
     print("\nToate rezultatele se gasesc in:")
