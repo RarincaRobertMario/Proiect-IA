@@ -28,7 +28,7 @@ from sklearn.model_selection import GroupShuffleSplit
 from mlp import MODEL_PATH, PROJECT_DIR, RANDOM_STATE, TEST_SIZE, load_data
 
 # ---------------------------------------------------------------- configurare
-RESULTS_DIR = PROJECT_DIR / "ea_results"
+RESULTS_DIR = PROJECT_DIR / "evalg_results"
 
 POP_SIZE = 100            # dimensiunea populatiei
 GENERATIONS = 300         # numar de generatii
@@ -189,7 +189,7 @@ def main():
     comparison = pd.DataFrame({"MLP": m_mlp, "MLP + EA": m_ea})
     comparison["Diferenta"] = comparison["MLP + EA"] - comparison["MLP"]
     print(comparison.round(4))
-    comparison.to_csv(RESULTS_DIR / "mlp_vs_ea_metrics.csv")
+    comparison.to_csv(RESULTS_DIR / "mlp_vs_evalg_metrics.csv")
 
     # predictii
     results = metadata.iloc[te_idx].reset_index(drop=True)
@@ -198,7 +198,7 @@ def main():
     results["Probabilitate Stress"] = prob_ea
     results["Probabilitate Baseline"] = 1 - prob_ea
     results["Clasificare corecta"] = results["Valoare reala"] == results["Valoare prezisa"]
-    results.to_csv(RESULTS_DIR / "ea_predictions.csv", index=False)
+    results.to_csv(RESULTS_DIR / "evalg_predictions.csv", index=False)
 
     # grafice
     plt.figure(figsize=(8, 5))
@@ -212,7 +212,7 @@ def main():
     plt.legend()
     plt.grid(True)
     plt.tight_layout()
-    plt.savefig(RESULTS_DIR / "ea_loss_curve.png", dpi=300)
+    plt.savefig(RESULTS_DIR / "evalg_loss_curve.png", dpi=300)
     plt.close()
 
     fig, ax = plt.subplots(figsize=(7, 6))
@@ -221,12 +221,12 @@ def main():
         ax=ax, cmap="Blues", values_format="d", colorbar=False)
     ax.set_title("Matrice de confuzie - MLP + EA")
     plt.tight_layout()
-    plt.savefig(RESULTS_DIR / "ea_confusion_matrix.png", dpi=300)
+    plt.savefig(RESULTS_DIR / "evalg_confusion_matrix.png", dpi=300)
     plt.close()
 
     joblib.dump({"theta": theta_ea, "sizes": sizes, "scaler": scaler,
                  "feature_columns": feature_columns},
-                RESULTS_DIR / "ea_model.joblib")
+                RESULTS_DIR / "evalg_model.joblib")
     print("\nRezultate salvate in:", RESULTS_DIR)
 
 
